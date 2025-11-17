@@ -1,40 +1,93 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/pages/api-reference/create-next-app).
+## Android 16KB Page Size Checker
 
-## Getting Started
+Web app untuk memeriksa apakah native library di dalam Android App Bundle (AAB) sudah memakai page size 16KB seperti persyaratan Android 15/16. Unggah file `.aab`, aplikasi akan mengekstrak seluruh berkas `.so`, membaca ELF header, dan menampilkan status alignment secara interaktif.
 
-First, run the development server:
+![UI screenshot](./public/preview.png) <!-- (opsional, hapus baris ini bila tidak ada preview) -->
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Tech Stack
+
+- [Next.js 16 (Pages Router)](https://nextjs.org/) + React 19
+- [Tailwind CSS v4](https://tailwindcss.com/) untuk styling
+- [`formidable`](https://www.npmjs.com/package/formidable) untuk mem-parsing upload multipart di API route
+- [`unzipper`](https://www.npmjs.com/package/unzipper) untuk ekstraksi AAB
+- TypeScript end-to-end
+
+## Prasyarat
+
+- Node.js 18.18+ atau 20+ (mengikuti requirement Next.js 16)
+- [pnpm](https://pnpm.io/) 8+ (disarankan, karena lockfile menggunakan pnpm)
+
+## Menjalankan Secara Lokal
+
+1. **Install dependencies**
+   ```bash
+   pnpm install
+   ```
+2. **Jalankan server development**
+   ```bash
+   pnpm dev
+   ```
+3. Buka [http://localhost:3000](http://localhost:3000) di browser.
+
+Server dev otomatis me-recompile saat ada perubahan pada `src/pages` atau `src/app`.
+
+## Cara Menggunakan
+
+1. Bangun AAB terbaru dari aplikasi Android kamu.
+2. Buka halaman utama dan tekan tombol **“Unggah dan Periksa”**.
+3. Pilih file `.aab`.
+4. Hasil pemeriksaan muncul dalam tabel, meliputi:
+   - Path relatif `.so`
+   - Nilai alignment (byte)
+   - Status apakah sudah memenuhi 16KB atau masih 4KB
+
+## API Route
+
+- **Endpoint**: `POST /api/upload`
+- **Body**: multipart/form-data dengan field `file` (berisi file `.aab`)
+- **Response**:
+
+  ```json
+  {
+    "results": [
+      {
+        "file": "base/lib/arm64-v8a/libnative-lib.so",
+        "aligned": true,
+        "alignment": 16384
+      }
+    ]
+  }
+  ```
+
+Jika tidak ditemukan berkas `.so`, endpoint tetap mengembalikan status 200 dengan `results: []` dan pesan singkat. Error akan dikirim dengan status 4xx/5xx.
+
+## Struktur Proyek
+
+```
+src/
+├─ pages/
+│  ├─ index.tsx        # UI utama checker
+│  └─ api/upload.ts    # API route upload AAB (formidable + unzipper)
+├─ lib/
+│  └─ parseElf.ts      # Fungsi membaca ELF header dan memeriksa alignment
+└─ styles/globals.css  # Tailwind dan styling global
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Skrip yang Tersedia
 
-You can start editing the page by modifying `pages/index.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm dev    # menjalankan Next.js dev server
+pnpm build  # membuat build produksi
+pnpm start  # menjalankan server produksi lokal (setelah build)
+pnpm lint   # menjalankan ESLint
+```
 
-[API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.ts`.
+## Catatan Tambahan
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) instead of React pages.
+- File upload diproses di server, disimpan sementara di direktori sementara OS, lalu dihapus otomatis setelah selesai.
+- Pastikan ukuran AAB tidak melebihi limit default Next.js (sekitar 4MB). Jika diperlukan, atur batasan via konfigurasi `formidable`.
+- Tailwind CSS v4 menggunakan file `globals.css` dengan `@import "tailwindcss";`, jadi tidak ada `tailwind.config.js`.
 
-This project uses [`next/font`](https://nextjs.org/docs/pages/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Lisensi
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn-pages-router) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/pages/building-your-application/deploying) for more details.
+Silakan gunakan atau modifikasi sesuai kebutuhan internal tim. Jika ingin mempublikasikan, tambahkan informasi lisensi yang relevan di bagian ini.
